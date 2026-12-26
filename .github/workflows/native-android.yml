@@ -31,6 +31,9 @@ jobs:
     timeout-minutes: 45
     env:
       BUILD_MODE: ${{ inputs.build_mode || 'preview' }}
+      # Hosted runners only have 16 GB; the generated gradle.properties defaults to a
+      # 2 GB heap and :app:minifyReleaseWithR8 OOMs on this app. Raise it for all modes.
+      GRADLE_OPTS: -Dorg.gradle.jvmargs="-Xmx8g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8"
     steps:
       - uses: actions/checkout@v4
 
@@ -83,6 +86,7 @@ jobs:
           npx expo prebuild --platform android --no-install
           cd android
           ./gradlew app:assembleRelease -x lint -x test --configure-on-demand --build-cache \
+            -Dorg.gradle.jvmargs="-Xmx8g -XX:MaxMetaspaceSize=1g" \
             -Pclawket.allowDebugReleaseSigning=true -Pclawket.qa=true \
             -PreactNativeArchitectures=arm64-v8a
 
